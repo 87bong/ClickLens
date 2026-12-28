@@ -1,0 +1,5 @@
+dist/
+obj/
+*.ini
+*_error.log
+배포가이드.md
