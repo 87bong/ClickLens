@@ -59,6 +59,9 @@ namespace ClickLens
         public int DrawWidth = 4;
 
         // ---- 캡처 ----
+        public int CaptureAfterAction = 0;           // 0=캡처 결과창 열기, 1=바로 저장+복사
+        public bool CaptureResultAutoSave = false;   // 결과창 열 때도 폴더에 자동 저장
+        public int CaptureHistoryMax = 50;           // 최근 캡처 목록 최대 보관 (메모리)
         public string CaptureFolder = "";
         public int CaptureFormat = 0;                // 0=PNG, 1=JPG
         public bool CaptureClipboard = true;
@@ -93,6 +96,7 @@ namespace ClickLens
         public string HkCapRegion = "Ctrl+Alt+A";
         public string HkCapWindow = "Ctrl+Alt+W";
         public string HkCapFull = "Ctrl+Alt+F";
+        public string HkCapResult = "Ctrl+Alt+V";
         public string HkAutoClick = "Ctrl+Alt+X";
         public string HkMacroRec = "Ctrl+Alt+R";
         public string HkMacroPlay = "Ctrl+Alt+P";

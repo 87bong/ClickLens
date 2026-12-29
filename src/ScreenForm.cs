@@ -173,6 +173,7 @@ namespace ClickLens
         readonly List<Rectangle> windows; // 창 영역 (클라이언트 좌표)
         Bitmap committed, dimmed;
         readonly List<Shape> shapes = new List<Shape>();
+        readonly List<Shape> redoShapes = new List<Shape>();
         Shape current;
         Mode mode;
         readonly bool startedInSelect;
@@ -275,6 +276,7 @@ namespace ClickLens
 
         void Commit(Shape s)
         {
+            redoShapes.Clear();
             shapes.Add(s);
             using (var g = Graphics.FromImage(committed)) { Prep(g); s.Draw(g, this); }
             InvalidateF(s.Bounds);
@@ -486,7 +488,18 @@ namespace ClickLens
             if (shapes.Count == 0) return;
             var s = shapes[shapes.Count - 1];
             shapes.RemoveAt(shapes.Count - 1);
+            redoShapes.Add(s);
             RebuildCommitted();
+            InvalidateF(s.Bounds);
+        }
+
+        void Redo()
+        {
+            if (redoShapes.Count == 0) return;
+            var s = redoShapes[redoShapes.Count - 1];
+            redoShapes.RemoveAt(redoShapes.Count - 1);
+            shapes.Add(s);
+            using (var g = Graphics.FromImage(committed)) { Prep(g); s.Draw(g, this); }
             InvalidateF(s.Bounds);
         }
 
@@ -494,6 +507,7 @@ namespace ClickLens
         {
             CancelText();
             shapes.Clear();
+            redoShapes.Clear();
             RebuildCommitted();
             Invalidate();
         }
@@ -778,6 +792,7 @@ namespace ClickLens
                 switch (e.KeyCode)
                 {
                     case Keys.Z: Undo(); break;
+                    case Keys.Y: Redo(); break;
                     case Keys.S: SaveMonitor(); break;
                     case Keys.C: CopyMonitor(); break;
                 }

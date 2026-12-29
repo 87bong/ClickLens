@@ -191,6 +191,7 @@ namespace ClickLens
             cursor.Invalidate();
             if (spot.Visible) { spot.ApplyOpacity(); spot.Update(Native.CursorPos()); }
             if (!S.KeysEnabled) keys.Clear();
+            Capture.History.TrimToMax();
         }
 
         public void Notify(string text, int ms = 1500)
@@ -266,6 +267,7 @@ namespace ClickLens
             Hotkeys.Add("영역 캡처", S.HkCapRegion, Capture.StartRegion);
             Hotkeys.Add("창 캡처", S.HkCapWindow, Capture.CaptureActiveWindow);
             Hotkeys.Add("전체 화면 캡처", S.HkCapFull, Capture.CaptureFullScreen);
+            Hotkeys.Add("캡처 결과창 (최근 목록)", S.HkCapResult, () => Capture.OpenResultWindow());
             Hotkeys.Add("자동 클릭", S.HkAutoClick, ToggleAutoClick);
             Hotkeys.Add("매크로 기록", S.HkMacroRec, ToggleMacroRecord);
             Hotkeys.Add("매크로 재생", S.HkMacroPlay, ToggleMacroPlay);
@@ -296,6 +298,7 @@ namespace ClickLens
             cap.DropDownItems.Add(Item("현재 창 캡처", S.HkCapWindow, Capture.CaptureActiveWindow));
             cap.DropDownItems.Add(Item("전체 화면 캡처", S.HkCapFull, Capture.CaptureFullScreen));
             cap.DropDownItems.Add(new ToolStripSeparator());
+            cap.DropDownItems.Add(Item("캡처 결과창 (최근 목록 " + Capture.History.Items.Count + "장)", S.HkCapResult, () => Capture.OpenResultWindow()));
             cap.DropDownItems.Add(Item("캡처 폴더 열기", null, Capture.OpenFolder));
             menu.Items.Add(cap);
 
@@ -331,7 +334,9 @@ namespace ClickLens
         public void OpenBlog() { try { Process.Start(AppInfo.BlogUrl); } catch { } }
 
         // ================================================================= 설정창
-        public void ShowSettings()
+        public void ShowSettings() { ShowSettings(null); }
+
+        public void ShowSettings(string tabTitle)
         {
             if (settingsForm == null || settingsForm.IsDisposed)
             {
@@ -344,6 +349,7 @@ namespace ClickLens
                 if (settingsForm.WindowState == FormWindowState.Minimized) settingsForm.WindowState = FormWindowState.Normal;
                 settingsForm.Show();
             }
+            if (!string.IsNullOrEmpty(tabTitle)) settingsForm.SelectPage(tabTitle);
             settingsForm.Activate();
             Native.SetForegroundWindow(settingsForm.Handle);
         }
@@ -397,6 +403,7 @@ namespace ClickLens
                 GlobalHooks.Uninstall();
                 Hotkeys.Dispose();
                 if (settingsForm != null) settingsForm.Close();
+                Capture.Dispose();
                 cursor.Dispose(); spot.Dispose(); keys.Dispose(); Osd.Dispose(); mag.Dispose();
                 tray.Visible = false; tray.Dispose();
             }

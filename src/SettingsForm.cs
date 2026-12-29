@@ -94,6 +94,14 @@ namespace ClickLens
             for (int k = 0; k < pages.Count; k++) pages[k].Visible = k == i;
         }
 
+        public void SelectPage(string title)
+        {
+            for (int i = 0; i < pages.Count; i++)
+            {
+                if (pages[i].Title == title) { nav.SelectedIndex = i; return; }
+            }
+        }
+
         void Changed()
         {
             if (refreshing) return;
@@ -195,8 +203,12 @@ namespace ClickLens
 
             // ---------------- 캡처 ----------------
             p = NewPage("캡처");
-            p.Header("캡처", "블로그용 스크린샷을 빠르게 찍고 저장합니다.  영역 " + HotkeyText.Pretty(S.HkCapRegion) +
-                     "  ·  창 " + HotkeyText.Pretty(S.HkCapWindow) + "  ·  전체 " + HotkeyText.Pretty(S.HkCapFull));
+            p.Header("캡처", "블로그용 스크린샷을 찍고 편집·목록 관리합니다.  영역 " + HotkeyText.Pretty(S.HkCapRegion) +
+                     "  ·  창 " + HotkeyText.Pretty(S.HkCapWindow) + "  ·  전체 " + HotkeyText.Pretty(S.HkCapFull) +
+                     "  ·  결과창 " + HotkeyText.Pretty(S.HkCapResult));
+            p.Combo("캡처 후 동작", new[] { "결과창 열기 (편집 · 목록)", "바로 저장 + 복사" }, () => S.CaptureAfterAction, v => S.CaptureAfterAction = v);
+            p.Check("결과창 열 때도 폴더에 자동 저장", () => S.CaptureResultAutoSave, v => S.CaptureResultAutoSave = v);
+            p.Num("최근 캡처 목록 보관", 10, 100, () => S.CaptureHistoryMax, v => S.CaptureHistoryMax = v, "장  (메모리 보관 · 종료 시 초기화)");
             p.Folder("저장 폴더", () => S.EffectiveCaptureFolder, v => S.CaptureFolder = v, app.Capture.OpenFolder);
             p.Combo("파일 형식", new[] { "PNG (선명함)", "JPG (용량 작음)" }, () => S.CaptureFormat, v => S.CaptureFormat = v);
             p.Check("클립보드에도 복사 (블로그 글쓰기에 바로 붙여넣기)", () => S.CaptureClipboard, v => S.CaptureClipboard = v);
@@ -214,6 +226,7 @@ namespace ClickLens
             p.Num("진하기", 10, 100, () => S.WatermarkOpacity, v => S.WatermarkOpacity = v, "%");
             p.Buttons(Tuple.Create<string, Action>("영역 캡처", () => DelayRun(app.Capture.StartRegion)),
                       Tuple.Create<string, Action>("전체 화면 캡처", () => DelayRun(app.Capture.CaptureFullScreen)),
+                      Tuple.Create<string, Action>("캡처 결과창 열기", () => app.Capture.OpenResultWindow()),
                       Tuple.Create<string, Action>("폴더 열기", app.Capture.OpenFolder));
             p.Note("영역 캡처에서 드래그하면 원하는 부분, 그냥 클릭하면 그 창(또는 화면) 전체가 찍혀요.\r\n" +
                    "그리기 모드에서 화살표·번호·모자이크를 넣은 다음 S 키로 영역을 고르면 설명용 이미지를 바로 만들 수 있어요.");
@@ -256,6 +269,7 @@ namespace ClickLens
             p.Hotkey("영역 캡처", () => S.HkCapRegion, v => S.HkCapRegion = v);
             p.Hotkey("현재 창 캡처", () => S.HkCapWindow, v => S.HkCapWindow = v);
             p.Hotkey("전체 화면 캡처", () => S.HkCapFull, v => S.HkCapFull = v);
+            p.Hotkey("캡처 결과창 (최근 목록)", () => S.HkCapResult, v => S.HkCapResult = v);
             p.Hotkey("자동 클릭 시작/중지", () => S.HkAutoClick, v => S.HkAutoClick = v);
             p.Hotkey("매크로 기록 시작/중지", () => S.HkMacroRec, v => S.HkMacroRec = v);
             p.Hotkey("매크로 재생/중지", () => S.HkMacroPlay, v => S.HkMacroPlay = v);
@@ -346,7 +360,7 @@ namespace ClickLens
             var d = new Settings();
             S.HkHighlight = d.HkHighlight; S.HkClick = d.HkClick; S.HkSpotlight = d.HkSpotlight; S.HkKeys = d.HkKeys;
             S.HkMagnifier = d.HkMagnifier; S.HkDraw = d.HkDraw; S.HkCapRegion = d.HkCapRegion; S.HkCapWindow = d.HkCapWindow;
-            S.HkCapFull = d.HkCapFull; S.HkAutoClick = d.HkAutoClick; S.HkMacroRec = d.HkMacroRec; S.HkMacroPlay = d.HkMacroPlay;
+            S.HkCapFull = d.HkCapFull; S.HkCapResult = d.HkCapResult; S.HkAutoClick = d.HkAutoClick; S.HkMacroRec = d.HkMacroRec; S.HkMacroPlay = d.HkMacroPlay;
             S.Save();
             app.RegisterHotkeys();
             RefreshAll();
