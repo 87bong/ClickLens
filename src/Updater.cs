@@ -108,7 +108,7 @@ namespace ClickLens
             btnDown.Click += (s, e) =>
             {
                 Choice = Result.Download;
-                string url = string.IsNullOrWhiteSpace(info.DownloadUrl) ? AppInfo.BlogUrl : info.DownloadUrl;
+                string url = string.IsNullOrWhiteSpace(info.DownloadUrl) ? AppInfo.PostUrl : info.DownloadUrl;
                 try { Process.Start(url); } catch { }
                 Close();
             };

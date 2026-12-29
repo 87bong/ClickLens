@@ -3,7 +3,8 @@
 발표 · 강의 · 블로그 작성을 위한 **Windows 무설치 올인원 마우스 & 캡처 도구**입니다.  
 추가 라이브러리 없이 **단일 EXE 파일 하나(약 240KB)**로 동작합니다.
 
-- **최신 다운로드 & 안내:** [bONg 블로그](https://blog.naver.com/10hsb04)
+- **최신 다운로드 & 사용 가이드:** [ClickLens 공식 안내 글](https://blog.naver.com/10hsb04/224535565643)
+- **만든이 블로그:** [bONg 블로그](https://blog.naver.com/10hsb04)
 
 ---
 

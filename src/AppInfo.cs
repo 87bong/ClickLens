@@ -28,6 +28,9 @@ namespace ClickLens
 
         /// <summary>내 블로그 주소 (트레이 메뉴 '블로그 방문', 정보 화면에 사용)</summary>
         public const string BlogUrl = "https://blog.naver.com/10hsb04";
+        public const string BlogDisplay = "blog.naver.com/10hsb04";
+        public const string PostUrl = "https://blog.naver.com/10hsb04/224535565643";
+        public const string GitHubUrl = "https://github.com/87bong/ClickLens";
 
         /// <summary>
         /// 최신 버전 정보(version.json) 주소.

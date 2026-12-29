@@ -79,7 +79,7 @@ namespace ClickLens
             tray = new NotifyIcon
             {
                 Icon = new Icon(AppIcon, SystemInformation.SmallIconSize),
-                Text = AppInfo.Name + " v" + AppInfo.Version,
+                Text = AppInfo.Name + " v" + AppInfo.Version + " by " + AppInfo.Author,
                 ContextMenuStrip = menu,
                 Visible = true
             };
@@ -279,7 +279,7 @@ namespace ClickLens
         void BuildMenu()
         {
             menu.Items.Clear();
-            var head = new ToolStripMenuItem(AppInfo.Name + "  v" + AppInfo.Version) { Enabled = false };
+            var head = new ToolStripMenuItem(AppInfo.Name + "  v" + AppInfo.Version + "  by " + AppInfo.Author) { Enabled = false };
             menu.Items.Add(head);
             menu.Items.Add(new ToolStripSeparator());
 

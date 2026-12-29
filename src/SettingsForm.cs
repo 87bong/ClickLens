@@ -22,7 +22,7 @@ namespace ClickLens
         {
             this.app = app;
             S = app.S;
-            Text = AppInfo.Name + " 설정  ·  v" + AppInfo.Version;
+            Text = AppInfo.Name + " 설정  ·  v" + AppInfo.Version + "  by " + AppInfo.Author;
             Icon = app.AppIcon;
             Font = new Font("맑은 고딕", 9.5f);
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -32,17 +32,42 @@ namespace ClickLens
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.White;
 
+            var sidebar = new Panel { Dock = DockStyle.Left, Width = 178, BackColor = Color.FromArgb(244, 246, 250) };
             nav = new ListBox
             {
-                Dock = DockStyle.Left, Width = 170, BorderStyle = BorderStyle.None,
-                DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 38, IntegralHeight = false,
+                Dock = DockStyle.Fill, BorderStyle = BorderStyle.None,
+                DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 36, IntegralHeight = false,
                 BackColor = Color.FromArgb(244, 246, 250), Font = new Font("맑은 고딕", 10f)
             };
             nav.DrawItem += DrawNavItem;
             nav.SelectedIndexChanged += (s, e) => ShowPage(nav.SelectedIndex);
+
+            var footer = new Panel { Dock = DockStyle.Bottom, Height = 56, BackColor = Color.FromArgb(236, 240, 247) };
+            footer.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Color.FromArgb(222, 226, 236) });
+            footer.Controls.Add(new Label
+            {
+                Text = "Made by " + AppInfo.Author,
+                Location = new Point(14, 10), AutoSize = true,
+                Font = new Font("맑은 고딕", 8.5f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(70, 75, 90)
+            });
+            var footerLink = new LinkLabel
+            {
+                Text = AppInfo.BlogDisplay,
+                Location = new Point(13, 29), AutoSize = true,
+                Font = new Font("맑은 고딕", 8.2f),
+                LinkColor = Accent, ActiveLinkColor = Accent,
+                LinkBehavior = LinkBehavior.HoverUnderline
+            };
+            footerLink.LinkClicked += (s, e) => app.OpenBlog();
+            footer.Controls.Add(footerLink);
+
+            sidebar.Controls.Add(nav);
+            sidebar.Controls.Add(footer);
+
             host = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
             Controls.Add(host);
-            Controls.Add(nav);
+            Controls.Add(sidebar);
 
             BuildPages();
             foreach (var p in pages) { nav.Items.Add(p.Title); host.Controls.Add(p); p.Visible = false; }
@@ -106,7 +131,7 @@ namespace ClickLens
             p.Check("키 입력 표시", () => S.KeysEnabled, v => S.KeysEnabled = v);
             p.Toggle("스포트라이트", () => app.SpotlightOn, app.ToggleSpotlight);
             p.Toggle("돋보기", () => app.MagnifierOn, app.ToggleMagnifier);
-            p.Note("트레이(작업 표시줄 오른쪽 아래) 아이콘을 우클릭하면 모든 기능을 바로 쓸 수 있어요.\r\n설정 파일: " + Settings.FilePath);
+            p.Note("트레이(작업 표시줄 오른쪽 아래) 아이콘을 우클릭하면 모든 기능을 바로 쓸 수 있어요.\r\n설정은 실행 파일 옆 ClickLens.ini 에 자동 저장됩니다.");
 
             // ---------------- 커서 강조 ----------------
             p = NewPage("커서 강조");
@@ -240,9 +265,24 @@ namespace ClickLens
             p = NewPage("정보");
             p.Header(AppInfo.Name, "버전 " + AppInfo.Version + "  ·  만든이 " + AppInfo.Author);
             p.Link("블로그", AppInfo.BlogUrl);
-            p.Buttons(Tuple.Create<string, Action>("업데이트 확인", () => app.CheckForUpdates(true)));
+            p.Link("다운로드 / 안내 글", AppInfo.PostUrl);
+            p.Link("GitHub (오픈소스)", AppInfo.GitHubUrl);
+            p.Buttons(Tuple.Create<string, Action>("업데이트 확인", () => app.CheckForUpdates(true)),
+                      Tuple.Create<string, Action>("설정 폴더 열기", OpenSettingsFolder));
             p.Note("새 버전이 나오면 프로그램이 자동으로 알려드려요.\r\n문의·건의는 블로그에 댓글로 남겨 주세요.");
             GC.KeepAlive(onoff);
+        }
+
+        static void OpenSettingsFolder()
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(Settings.FilePath) && System.IO.File.Exists(Settings.FilePath))
+                    System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + Settings.FilePath + "\"");
+                else if (!string.IsNullOrEmpty(Settings.DataDir))
+                    System.Diagnostics.Process.Start("explorer.exe", "\"" + Settings.DataDir + "\"");
+            }
+            catch { }
         }
 
         // =====================================================================
