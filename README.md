@@ -4,6 +4,7 @@
 추가 라이브러리 없이 **단일 EXE 파일 하나(약 240KB)**로 동작합니다.
 
 - **최신 다운로드 & 사용 가이드:** [ClickLens 공식 안내 글](https://blog.naver.com/10hsb04/224535565643)
+- **GitHub Releases (자동 빌드 ZIP):** [최신 릴리즈 다운로드](https://github.com/87bong/ClickLens/releases/latest)
 - **만든이 블로그:** [bONg 블로그](https://blog.naver.com/10hsb04)
 
 ---
