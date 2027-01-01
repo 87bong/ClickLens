@@ -65,7 +65,8 @@ namespace ClickLens
         public string CaptureFolder = "";
         public int CaptureFormat = 0;                // 0=PNG, 1=JPG
         public bool CaptureClipboard = true;
-        public bool CaptureCursor = false;
+        public bool CaptureCursor = true;
+        public bool CaptureHighlight = true;         // 캡처 시 커서 강조·클릭 효과 함께 찍기
         public int CaptureMaxWidth = 0;              // 0=원본
         public int CaptureDelay = 0;                 // 초
         public bool WatermarkEnabled = false;

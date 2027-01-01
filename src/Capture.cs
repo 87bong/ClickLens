@@ -103,7 +103,7 @@ namespace ClickLens
         {
             var wins = mode == ScreenForm.Mode.Select ? EnumWindowRects() : null;
             Rectangle vs;
-            var shot = Snapshot(out vs);
+            var shot = Snapshot(out vs, mode == ScreenForm.Mode.Select);
             openForm = new ScreenForm(S, shot, vs, mode, wins);
             bool delivered = false;
             openForm.Captured = bmp => { delivered = true; Deliver(bmp); };
@@ -124,8 +124,9 @@ namespace ClickLens
 
         // ------------------------------------------------------------------ 화면 찍기
         /// <summary>오버레이들을 숨기고 전체 화면(모든 모니터)을 찍음. 호출 뒤 ResumeOverlays 필요.</summary>
-        Bitmap Snapshot(out Rectangle vs)
+        Bitmap Snapshot(out Rectangle vs, bool forCapture = true)
         {
+            Point curPos = Native.CursorPos();
             if (resultForm != null && resultForm.Visible)
             {
                 resultWasVisible = true;
@@ -140,7 +141,8 @@ namespace ClickLens
             {
                 try { g.CopyFromScreen(vs.X, vs.Y, 0, 0, vs.Size, CopyPixelOperation.SourceCopy); }
                 catch { g.Clear(Color.Black); }
-                if (S.CaptureCursor) DrawCursor(g, vs);
+                if (forCapture && S.CaptureHighlight) app.DrawCursorEffectsForCapture(g, vs, curPos);
+                if (forCapture && S.CaptureCursor) DrawCursor(g, vs);
             }
             return bmp;
         }

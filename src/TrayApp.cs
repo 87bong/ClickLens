@@ -185,6 +185,11 @@ namespace ClickLens
             if (magWasOn) mag.Show();
         }
 
+        public void DrawCursorEffectsForCapture(Graphics g, Rectangle vs, Point pt)
+        {
+            cursor.DrawForCapture(g, vs, pt);
+        }
+
         /// <summary>설정이 바뀌었을 때 화면에 바로 반영</summary>
         public void ApplySettings()
         {

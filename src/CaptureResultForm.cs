@@ -72,6 +72,7 @@ namespace ClickLens
         // View / zoom / pan
         bool fitMode = true;
         float zoom = 1f;
+        float dpiScale = 1f;
         PointF panOffset = PointF.Empty;
         RectangleF imgRect = RectangleF.Empty;
         float viewScale = 1f;
@@ -97,13 +98,12 @@ namespace ClickLens
             drawColor = S.DrawColor;
             drawWidth = Math.Max(1, Math.Min(30, S.DrawWidth));
 
+            SuspendLayout();
             Text = AppInfo.Name + " 캡처 결과창  ·  by " + AppInfo.Author;
             Icon = app.AppIcon;
             Font = new Font("맑은 고딕", 9f);
-            AutoScaleMode = AutoScaleMode.Dpi;
-            AutoScaleDimensions = new SizeF(96, 96);
-            ClientSize = new Size(1120, 690);
-            MinimumSize = new Size(880, 520);
+            ClientSize = new Size(1160, 700);
+            MinimumSize = new Size(920, 540);
             StartPosition = FormStartPosition.CenterScreen;
             KeyPreview = true;
             BackColor = Color.White;
@@ -131,7 +131,7 @@ namespace ClickLens
                 Padding = new Padding(8, 7, 4, 0), BackColor = Color.White
             };
 
-            var btnNew = MakeBarBtn("새캡처 ▾", 78);
+            var btnNew = MakeBarBtn("새캡처 ▾", 80);
             btnNew.Font = new Font(Font, FontStyle.Bold);
             btnNew.BackColor = AccentLight;
             btnNew.ForeColor = Accent;
@@ -157,26 +157,26 @@ namespace ClickLens
             btnRedo.Click += (s, e) => DoRedo();
             topFlow.Controls.Add(btnRedo);
 
-            btnReset = MakeBarBtn("초기화", 56);
+            btnReset = MakeBarBtn("초기화", 60);
             btnReset.Click += (s, e) => DoReset();
             topFlow.Controls.Add(btnReset);
 
             topFlow.Controls.Add(MakeDivider());
 
-            AddToolBtn(topFlow, EditorTool.Pen, "펜", 36);
-            AddToolBtn(topFlow, EditorTool.Highlighter, "형광펜", 54);
-            AddToolBtn(topFlow, EditorTool.Line, "직선", 44);
-            AddToolBtn(topFlow, EditorTool.Arrow, "화살표", 54);
-            AddToolBtn(topFlow, EditorTool.Rect, "사각형", 54);
-            AddToolBtn(topFlow, EditorTool.Ellipse, "원", 36);
-            AddToolBtn(topFlow, EditorTool.Number, "번호", 44);
-            AddToolBtn(topFlow, EditorTool.Text, "텍스트", 54);
-            AddToolBtn(topFlow, EditorTool.Mosaic, "모자이크", 64);
-            AddToolBtn(topFlow, EditorTool.Crop, "자르기", 54);
-            AddToolBtn(topFlow, EditorTool.Eraser, "지우개", 54);
+            AddToolBtn(topFlow, EditorTool.Pen, "펜", 38);
+            AddToolBtn(topFlow, EditorTool.Highlighter, "형광펜", 58);
+            AddToolBtn(topFlow, EditorTool.Line, "직선", 46);
+            AddToolBtn(topFlow, EditorTool.Arrow, "화살표", 58);
+            AddToolBtn(topFlow, EditorTool.Rect, "사각형", 58);
+            AddToolBtn(topFlow, EditorTool.Ellipse, "원", 38);
+            AddToolBtn(topFlow, EditorTool.Number, "번호", 46);
+            AddToolBtn(topFlow, EditorTool.Text, "텍스트", 58);
+            AddToolBtn(topFlow, EditorTool.Mosaic, "모자이크", 76);
+            AddToolBtn(topFlow, EditorTool.Crop, "자르기", 58);
+            AddToolBtn(topFlow, EditorTool.Eraser, "지우개", 58);
 
-            var topRight = new Panel { Dock = DockStyle.Right, Width = 96, BackColor = Color.White, Padding = new Padding(0, 7, 10, 0) };
-            var btnCapSettings = MakeBarBtn("캡처 설정", 84);
+            var topRight = new Panel { Dock = DockStyle.Right, Width = 100, BackColor = Color.White, Padding = new Padding(0, 7, 10, 0) };
+            var btnCapSettings = MakeBarBtn("캡처 설정", 88);
             btnCapSettings.Location = new Point(4, 7);
             btnCapSettings.Click += (s, e) => app.ShowSettings("캡처");
             topRight.Controls.Add(btnCapSettings);
@@ -211,7 +211,7 @@ namespace ClickLens
                 subFlow.Controls.Add(sw);
             }
 
-            btnColorPick = MakeSubBtn("색 선택", 62);
+            btnColorPick = MakeSubBtn("색 선택", 66);
             btnColorPick.Margin = new Padding(6, 1, 10, 0);
             btnColorPick.Click += (s, e) =>
             {
@@ -241,7 +241,7 @@ namespace ClickLens
             btnWPlus.Click += (s, e) => SetWidth(drawWidth + 1);
             subFlow.Controls.Add(btnWPlus);
 
-            btnCropApply = MakeSubBtn("자르기 적용", 86);
+            btnCropApply = MakeSubBtn("자르기 적용", 92);
             btnCropApply.Margin = new Padding(14, 1, 4, 0);
             btnCropApply.BackColor = Accent;
             btnCropApply.ForeColor = Color.White;
@@ -257,16 +257,16 @@ namespace ClickLens
             btnCropCancel.Click += (s, e) => CancelPendingCrop();
             subFlow.Controls.Add(btnCropCancel);
 
-            var subRight = new Panel { Dock = DockStyle.Right, Width = 250, BackColor = BarBg };
-            btnFit = MakeSubBtn("맞춤", 48);
+            var subRight = new Panel { Dock = DockStyle.Right, Width = 264, BackColor = BarBg };
+            btnFit = MakeSubBtn("맞춤", 52);
             btnFit.Location = new Point(12, 7);
             btnFit.Click += (s, e) => { fitMode = true; panOffset = PointF.Empty; UpdateViewInfo(); canvas.Invalidate(); };
-            btn100 = MakeSubBtn("100%", 48);
-            btn100.Location = new Point(64, 7);
+            btn100 = MakeSubBtn("100%", 52);
+            btn100.Location = new Point(68, 7);
             btn100.Click += (s, e) => { fitMode = false; zoom = 1f; panOffset = PointF.Empty; UpdateViewInfo(); canvas.Invalidate(); };
             sizeLabel = new Label
             {
-                Location = new Point(116, 7), Size = new Size(126, 24),
+                Location = new Point(124, 7), Size = new Size(132, 24),
                 TextAlign = ContentAlignment.MiddleRight, ForeColor = Color.FromArgb(95, 102, 118),
                 Text = ""
             };
@@ -373,12 +373,39 @@ namespace ClickLens
             Controls.Add(subBar);
             Controls.Add(topBar);
 
+            AutoScaleDimensions = new SizeF(96F, 96F);
+            AutoScaleMode = AutoScaleMode.Dpi;
+            ResumeLayout(false);
+            PerformLayout();
+            dpiScale = Math.Max(1f, CurrentAutoScaleDimensions.Height / 96f);
+            listBox.ItemHeight = (int)Math.Round(132 * dpiScale);
+            EnsureButtonWidths(topFlow);
+            EnsureButtonWidths(subFlow);
+            EnsureButtonWidths(topRight);
+            EnsureButtonWidths(subRight);
+            int gap = (int)Math.Ceiling(4 * dpiScale);
+            btn100.Left = btnFit.Right + gap;
+            sizeLabel.Left = btn100.Right + gap;
+            topRight.Width = Math.Max(topRight.Width, btnCapSettings.Width + (int)Math.Ceiling(16 * dpiScale));
+
             history.Changed += OnHistoryChanged;
             FormClosing += OnFormClosingHide;
 
             UpdateToolStyles();
             SyncList();
             UpdateToolbarState();
+        }
+
+        void EnsureButtonWidths(Control container)
+        {
+            int pad = (int)Math.Ceiling(18 * dpiScale);
+            foreach (Control c in container.Controls)
+            {
+                var b = c as Button;
+                if (b == null || string.IsNullOrEmpty(b.Text)) continue;
+                int need = TextRenderer.MeasureText(b.Text, b.Font).Width + pad;
+                if (b.Width < need) b.Width = need;
+            }
         }
 
         // =====================================================================
@@ -389,6 +416,7 @@ namespace ClickLens
             var b = new Button
             {
                 Text = text, Size = new Size(w, 29), Margin = new Padding(2, 0, 2, 0),
+                Padding = Padding.Empty, UseCompatibleTextRendering = false,
                 FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(248, 249, 252),
                 ForeColor = Color.FromArgb(38, 42, 54), Cursor = Cursors.Hand, TabStop = false
             };
@@ -401,6 +429,7 @@ namespace ClickLens
             var b = new Button
             {
                 Text = text, Size = new Size(w, 24), Margin = new Padding(2, 1, 2, 0),
+                Padding = Padding.Empty, UseCompatibleTextRendering = false,
                 FlatStyle = FlatStyle.Flat, BackColor = Color.White,
                 ForeColor = Color.FromArgb(45, 50, 62), Cursor = Cursors.Hand, TabStop = false
             };
@@ -769,22 +798,28 @@ namespace ClickLens
 
             if (item.Thumbnail != null)
             {
-                int tw = card.Width - 16, th = card.Height - 30;
-                var tr = new Rectangle(card.X + 8, card.Y + 6, tw, th);
+                int thumbPadX = (int)Math.Round(8 * dpiScale);
+                int thumbPadY = (int)Math.Round(6 * dpiScale);
+                int thumbBottomGap = (int)Math.Round(30 * dpiScale);
+                int tw = Math.Max(1, card.Width - thumbPadX * 2);
+                int th = Math.Max(1, card.Height - thumbBottomGap);
+                var tr = new Rectangle(card.X + thumbPadX, card.Y + thumbPadY, tw, th);
                 float sc = Math.Min((float)tw / item.Thumbnail.Width, (float)th / item.Thumbnail.Height);
                 int dw = Math.Max(1, (int)Math.Round(item.Thumbnail.Width * sc));
                 int dh = Math.Max(1, (int)Math.Round(item.Thumbnail.Height * sc));
                 g.DrawImage(item.Thumbnail, tr.X + (tw - dw) / 2, tr.Y + (th - dh) / 2, dw, dh);
             }
 
-            int textY = card.Bottom - 21;
+            int textOffset = (int)Math.Round(21 * dpiScale);
+            int textY = card.Bottom - textOffset;
             string meta = "#" + item.Id + "  " + item.CapturedAt.ToString("HH:mm:ss") + " · " + item.Width + "×" + item.Height;
-            g.DrawString(meta, listMetaFont, sel ? brTextDark : brTextMuted, card.X + 8, textY);
+            g.DrawString(meta, listMetaFont, sel ? brTextDark : brTextMuted, card.X + (int)Math.Round(8 * dpiScale), textY);
 
             if (item.HasEffectiveChanges)
             {
-                var badge = new RectangleF(card.Right - 36, card.Y + 6, 30, 16);
-                using (var bp = LayeredWindow.RoundRect(badge, 4f))
+                float bw = 30f * dpiScale, bh = 16f * dpiScale, bm = 6f * dpiScale;
+                var badge = new RectangleF(card.Right - bw - bm, card.Y + bm, bw, bh);
+                using (var bp = LayeredWindow.RoundRect(badge, 4f * dpiScale))
                     g.FillPath(brAccent, bp);
                 using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
                     g.DrawString("수정", listBadgeFont, Brushes.White, badge, sf);

@@ -147,6 +147,68 @@ namespace ClickLens
                 SetBitmap(bmp, cursor.X - half, cursor.Y - half);
             }
         }
+
+        /// <summary>캡처 비트맵 위에 현재 커서 강조 및 클릭 효과를 직접 그림</summary>
+        public void DrawForCapture(Graphics g, Rectangle vs, Point cursor)
+        {
+            var ci = new Native.CURSORINFO { cbSize = Marshal.SizeOf(typeof(Native.CURSORINFO)) };
+            if (Native.GetCursorInfo(ref ci) && (ci.flags & 1) == 0) return;
+
+            long now = clock.ElapsedMilliseconds;
+            ripples.RemoveAll(r => now - r.Start > Math.Max(50, S.ClickDuration));
+
+            if (!S.HighlightEnabled && !(S.ClickEnabled && (ripples.Count > 0 || pressed != MouseBtn.None)))
+                return;
+
+            float sc = Native.ScaleAt(cursor);
+            float hr = S.HighlightRadius * sc;
+            float ring = Math.Max(1, S.HighlightRingWidth * sc);
+            float cr = S.ClickRadius * sc;
+            float cx = cursor.X - vs.X, cy = cursor.Y - vs.Y;
+
+            var st = g.Save();
+            try
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+
+                // 1) 커서 강조
+                if (S.HighlightEnabled)
+                {
+                    Color col = S.HighlightColor;
+                    if (pressed != MouseBtn.None && S.HighlightPressColor && S.ClickEnabled) col = ClickColor(pressed);
+                    col = Settings.WithOpacity(col, S.HighlightOpacity);
+                    if (S.HighlightStyle == 0)
+                        using (var b = new SolidBrush(col)) g.FillEllipse(b, cx - hr, cy - hr, hr * 2, hr * 2);
+                    else
+                    {
+                        Color strong = Color.FromArgb(Math.Min(255, col.A + 90), col);
+                        using (var p = new Pen(strong, ring)) g.DrawEllipse(p, cx - hr, cy - hr, hr * 2, hr * 2);
+                    }
+                }
+                else if (pressed != MouseBtn.None && S.ClickEnabled)
+                {
+                    float dr = 9 * sc;
+                    using (var b = new SolidBrush(Color.FromArgb(150, ClickColor(pressed)))) g.FillEllipse(b, cx - dr, cy - dr, dr * 2, dr * 2);
+                }
+
+                // 2) 클릭 파동
+                if (S.ClickEnabled)
+                {
+                    foreach (var r in ripples)
+                    {
+                        float t = Math.Min(1f, (now - r.Start) / (float)Math.Max(50, S.ClickDuration));
+                        float ease = 1 - (1 - t) * (1 - t) * (1 - t);
+                        float rad = 6 * sc + (cr - 6 * sc) * ease;
+                        int a = (int)(230 * (1 - t));
+                        float ox = r.Pt.X - vs.X, oy = r.Pt.Y - vs.Y;
+                        using (var b = new SolidBrush(Color.FromArgb(a / 4, r.Color))) g.FillEllipse(b, ox - rad, oy - rad, rad * 2, rad * 2);
+                        using (var p = new Pen(Color.FromArgb(a, r.Color), Math.Max(2, 3.5f * sc))) g.DrawEllipse(p, ox - rad, oy - rad, rad * 2, rad * 2);
+                    }
+                }
+            }
+            finally { g.Restore(st); }
+        }
     }
 
     // =====================================================================

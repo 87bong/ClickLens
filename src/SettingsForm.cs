@@ -213,6 +213,7 @@ namespace ClickLens
             p.Combo("파일 형식", new[] { "PNG (선명함)", "JPG (용량 작음)" }, () => S.CaptureFormat, v => S.CaptureFormat = v);
             p.Check("클립보드에도 복사 (블로그 글쓰기에 바로 붙여넣기)", () => S.CaptureClipboard, v => S.CaptureClipboard = v);
             p.Check("마우스 커서도 같이 찍기", () => S.CaptureCursor, v => S.CaptureCursor = v);
+            p.Check("커서 강조 효과도 같이 찍기", () => S.CaptureHighlight, v => S.CaptureHighlight = v);
             int[] widths = { 0, 700, 900, 1200, 1600 };
             p.Combo("가로 크기 줄이기", new[] { "원본 그대로", "700px", "900px", "1200px", "1600px" },
                 () => Math.Max(0, Array.IndexOf(widths, S.CaptureMaxWidth)), v => S.CaptureMaxWidth = widths[v]);
