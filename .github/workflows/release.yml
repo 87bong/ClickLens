@@ -32,17 +32,17 @@ jobs:
 
           $vjson = Get-Content .\version.json -Raw -Encoding UTF8 | ConvertFrom-Json
           $notesBody = if ($vjson.version -eq $ver -and $vjson.notes) { $vjson.notes } else { "ClickLens $tag 릴리즈입니다." }
-          $md = @"
-## ClickLens $tag
-
-$notesBody
-
----
-- **실행 방법:** ``ClickLens_v$ver.zip`` 압축을 풀고 ``ClickLens.exe``를 바로 실행하세요. (Windows 10/11 무설치 포터블)
-- **SmartScreen 안내:** 처음 실행 시 *Windows의 PC 보호* 창이 뜨면 **추가 정보 → 실행**을 클릭하세요.
-- **사용 가이드 & 문의:** [bONg 블로그 공식 안내 글](https://blog.naver.com/10hsb04/224535565643)
-"@
-          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "release_notes.md"), $md, (New-Object System.Text.UTF8Encoding($false)))
+          $lines = @(
+            "## ClickLens $tag",
+            "",
+            $notesBody,
+            "",
+            "---",
+            "- **실행 방법:** ``ClickLens_v$ver.zip`` 압축을 풀고 ``ClickLens.exe``를 바로 실행하세요. (Windows 10/11 무설치 포터블)",
+            "- **SmartScreen 안내:** 처음 실행 시 *Windows의 PC 보호* 창이 뜨면 **추가 정보 → 실행**을 클릭하세요.",
+            "- **사용 가이드 & 문의:** [bONg 블로그 공식 안내 글](https://blog.naver.com/10hsb04/224535565643)"
+          )
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "release_notes.md"), ($lines -join "`n"), (New-Object System.Text.UTF8Encoding($false)))
 
       - name: Publish GitHub Release
         shell: powershell
