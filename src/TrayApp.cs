@@ -26,12 +26,14 @@ namespace ClickLens
         readonly Spotlight spot;
         readonly KeyDisplay keys;
         readonly Magnifier mag;
+        readonly CheatSheetForm cheat;
         readonly Timer frame, updateTimer;
         SettingsForm settingsForm;
         UpdateForm updateForm;
-        bool suspended, spotWasOn, magWasOn, exiting;
+        bool suspended, spotWasOn, magWasOn, cheatWasOn, exiting;
 
         public bool IsExiting { get { return exiting; } }
+        public bool CheatSheetVisible { get { return cheat != null && !cheat.IsDisposed && cheat.Visible; } }
         bool trayHintShown;
 
         /// <summary>설정창을 닫고 트레이에서 계속 실행</summary>
@@ -55,7 +57,8 @@ namespace ClickLens
             keys = new KeyDisplay(S);
             Osd = new Osd();
             mag = new Magnifier(S);
-            mag.ExtraExclude = () => new[] { cursor.Handle, spot.Handle, keys.Handle, Osd.Handle };
+            cheat = new CheatSheetForm(this);
+            mag.ExtraExclude = () => new[] { cursor.Handle, spot.Handle, keys.Handle, Osd.Handle, cheat != null && cheat.IsHandleCreated ? cheat.Handle : IntPtr.Zero }.Where(h => h != IntPtr.Zero).ToArray();
             Capture = new CaptureService(S, this);
             AutoClicker = new AutoClicker();
             AutoClicker.StateChanged += () =>
@@ -86,6 +89,7 @@ namespace ClickLens
             tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowSettings(); };
 
             RegisterHotkeys();
+            if (S.CheatSheetEnabled) cheat.ShowInactive();
 
             frame = new Timer { Interval = 15 };
             frame.Tick += (s, e) => FrameTick();
@@ -122,7 +126,11 @@ namespace ClickLens
             return SystemIcons.Application;
         }
 
-        void RaiseState() { if (StateChanged != null) StateChanged(); }
+        void RaiseState()
+        {
+            if (StateChanged != null) StateChanged();
+            if (cheat != null && !cheat.IsDisposed && cheat.Visible) cheat.Invalidate();
+        }
 
         // ================================================================= 입력
         void OnMouse(MouseEvt e)
@@ -174,6 +182,8 @@ namespace ClickLens
             Osd.Cancel();
             spotWasOn = spot.Visible; spot.Hide();
             magWasOn = mag.Visible; mag.Hide();
+            cheatWasOn = cheat != null && !cheat.IsDisposed && cheat.Visible;
+            if (cheatWasOn) cheat.Hide();
         }
 
         public void ResumeOverlays()
@@ -183,6 +193,40 @@ namespace ClickLens
             cursor.Suspended = false; cursor.Invalidate();
             if (spotWasOn) spot.Show();
             if (magWasOn) mag.Show();
+            if (cheatWasOn && S.CheatSheetEnabled && cheat != null && !cheat.IsDisposed) cheat.ShowInactive();
+        }
+
+        public void RefreshCheatSheet()
+        {
+            if (cheat == null || cheat.IsDisposed) return;
+            if (S.CheatSheetEnabled && !suspended)
+            {
+                cheat.RefreshContent();
+                if (!cheat.Visible) cheat.ShowInactive();
+            }
+            else if (cheat.Visible) cheat.Hide();
+        }
+
+        public void SetCheatSheetEnabled(bool on)
+        {
+            S.CheatSheetEnabled = on;
+            RefreshCheatSheet();
+            S.Save();
+            RaiseState();
+        }
+
+        public void ToggleCheatSheet()
+        {
+            SetCheatSheetEnabled(!S.CheatSheetEnabled);
+            Notify("치트시트 " + OnOff(S.CheatSheetEnabled));
+        }
+
+        public void ResetCheatSheetPosition()
+        {
+            S.CheatSheetX = int.MinValue;
+            S.CheatSheetY = int.MinValue;
+            S.Save();
+            RefreshCheatSheet();
         }
 
         public void DrawCursorEffectsForCapture(Graphics g, Rectangle vs, Point pt)
@@ -197,6 +241,7 @@ namespace ClickLens
             if (spot.Visible) { spot.ApplyOpacity(); spot.Update(Native.CursorPos()); }
             if (!S.KeysEnabled) keys.Clear();
             Capture.History.TrimToMax();
+            RefreshCheatSheet();
         }
 
         public void Notify(string text, int ms = 1500)
@@ -276,7 +321,9 @@ namespace ClickLens
             Hotkeys.Add("자동 클릭", S.HkAutoClick, ToggleAutoClick);
             Hotkeys.Add("매크로 기록", S.HkMacroRec, ToggleMacroRecord);
             Hotkeys.Add("매크로 재생", S.HkMacroPlay, ToggleMacroPlay);
+            Hotkeys.Add("치트시트", S.HkCheatSheet, ToggleCheatSheet);
             var failed = Hotkeys.RegisterAll();
+            if (cheat != null && !cheat.IsDisposed && cheat.Visible) cheat.RefreshContent();
             if (failed.Count > 0 && tray != null)
                 tray.ShowBalloonTip(6000, "일부 단축키를 쓸 수 없어요",
                     "다른 프로그램이 이미 사용 중입니다. 설정 > 단축키에서 바꿔 주세요.\n" + string.Join(", ", failed), ToolTipIcon.Warning);
@@ -314,6 +361,7 @@ namespace ClickLens
             menu.Items.Add(mac);
             menu.Items.Add(new ToolStripSeparator());
 
+            menu.Items.Add(Item("치트시트 (단축키 모음)", S.HkCheatSheet, ToggleCheatSheet, S.CheatSheetEnabled));
             menu.Items.Add(Item("설정...", null, ShowSettings));
             menu.Items.Add(Item("블로그 방문", null, OpenBlog));
             menu.Items.Add(Item("업데이트 확인", null, () => CheckForUpdates(true)));
@@ -408,6 +456,7 @@ namespace ClickLens
                 GlobalHooks.Uninstall();
                 Hotkeys.Dispose();
                 if (settingsForm != null) settingsForm.Close();
+                if (cheat != null && !cheat.IsDisposed) cheat.Dispose();
                 Capture.Dispose();
                 cursor.Dispose(); spot.Dispose(); keys.Dispose(); Osd.Dispose(); mag.Dispose();
                 tray.Visible = false; tray.Dispose();

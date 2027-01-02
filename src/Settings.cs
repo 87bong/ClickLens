@@ -87,6 +87,18 @@ namespace ClickLens
         public int MacroRepeat = 1;                  // 0=무한
         public double MacroSpeed = 1.0;
 
+        // ---- 치트시트 (단축키 모음창) ----
+        public bool CheatSheetEnabled = true;        // 기본 켜짐 (익숙해지면 X나 설정/단축키로 끄기)
+        public int CheatSheetTheme = 0;              // 0=다크 반투명, 1=라이트 반투명
+        public int CheatSheetOpacity = 86;           // % (30~98)
+        public bool CheatSheetClickThrough = false;  // 클릭 통과 (작업 방해 안 함)
+        public bool CheatSheetCollapsed = false;     // 접기 상태
+        public bool CheatSheetHideEmpty = true;      // 단축키 비워둔 항목 자동 숨김
+        public int CheatSheetX = int.MinValue;       // int.MinValue = 기본 위치 (오른쪽 아래)
+        public int CheatSheetY = int.MinValue;
+        public string CheatSheetOrder = "highlight,click,spotlight,keys,magnifier,draw,cap_region,cap_window,cap_full,cap_result,autoclick,macro_rec,macro_play,cheatsheet";
+        public string CheatSheetHidden = "";         // 숨긴 항목 키 (쉼표 구분)
+
         // ---- 단축키 ----
         public string HkHighlight = "Ctrl+Alt+H";
         public string HkClick = "Ctrl+Alt+C";
@@ -101,6 +113,7 @@ namespace ClickLens
         public string HkAutoClick = "Ctrl+Alt+X";
         public string HkMacroRec = "Ctrl+Alt+R";
         public string HkMacroPlay = "Ctrl+Alt+P";
+        public string HkCheatSheet = "Ctrl+Alt+OemQuestion"; // Ctrl+Alt+/
 
         // ===================================================================
 

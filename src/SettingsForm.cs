@@ -274,7 +274,21 @@ namespace ClickLens
             p.Hotkey("자동 클릭 시작/중지", () => S.HkAutoClick, v => S.HkAutoClick = v);
             p.Hotkey("매크로 기록 시작/중지", () => S.HkMacroRec, v => S.HkMacroRec = v);
             p.Hotkey("매크로 재생/중지", () => S.HkMacroPlay, v => S.HkMacroPlay = v);
+            p.Hotkey("치트시트 표시/숨김", () => S.HkCheatSheet, v => S.HkCheatSheet = v);
             p.Buttons(Tuple.Create<string, Action>("기본값으로 되돌리기", ResetHotkeys));
+
+            // ---------------- 치트시트 ----------------
+            p = NewPage("치트시트");
+            p.Header("치트시트", "자주 쓰는 단축키를 화면에 반투명하게 띄워 둡니다.  표시/숨김 " + HotkeyText.Pretty(S.HkCheatSheet));
+            p.Check("치트시트 창 표시 (익숙해지면 꺼 두세요)", () => S.CheatSheetEnabled, v => app.SetCheatSheetEnabled(v));
+            p.Combo("테마", new[] { "다크 반투명", "라이트 반투명" }, () => S.CheatSheetTheme, v => S.CheatSheetTheme = v);
+            p.Num("불투명도", 30, 98, () => S.CheatSheetOpacity, v => S.CheatSheetOpacity = v, "%  (낮을수록 투명)");
+            p.Check("클릭 통과 (마우스 클릭이 통과되어 작업 방해 안 함)", () => S.CheatSheetClickThrough, v => S.CheatSheetClickThrough = v);
+            p.Check("단축키가 비어 있는 항목은 자동 숨김", () => S.CheatSheetHideEmpty, v => S.CheatSheetHideEmpty = v);
+            p.Section("표시할 항목 및 순서");
+            p.CheatSheetEditor();
+            p.Buttons(Tuple.Create<string, Action>("기본 위치로 옮기기", () => app.ResetCheatSheetPosition()));
+            p.Note("치트시트 제목 줄을 드래그해 화면 어디든 옮길 수 있어요. 클릭 통과를 켜면 마우스 방해 없이 띄워 둘 수 있으며, 위치를 옮길 때는 클릭 통과를 잠깐 꺼 주세요.");
 
             // ---------------- 정보 ----------------
             p = NewPage("정보");
@@ -361,9 +375,10 @@ namespace ClickLens
             var d = new Settings();
             S.HkHighlight = d.HkHighlight; S.HkClick = d.HkClick; S.HkSpotlight = d.HkSpotlight; S.HkKeys = d.HkKeys;
             S.HkMagnifier = d.HkMagnifier; S.HkDraw = d.HkDraw; S.HkCapRegion = d.HkCapRegion; S.HkCapWindow = d.HkCapWindow;
-            S.HkCapFull = d.HkCapFull; S.HkCapResult = d.HkCapResult; S.HkAutoClick = d.HkAutoClick; S.HkMacroRec = d.HkMacroRec; S.HkMacroPlay = d.HkMacroPlay;
+            S.HkCapFull = d.HkCapFull; S.HkCapResult = d.HkCapResult; S.HkAutoClick = d.HkAutoClick; S.HkMacroRec = d.HkMacroRec; S.HkMacroPlay = d.HkMacroPlay; S.HkCheatSheet = d.HkCheatSheet;
             S.Save();
             app.RegisterHotkeys();
+            app.RefreshCheatSheet();
             RefreshAll();
         }
 
@@ -569,16 +584,119 @@ namespace ClickLens
                 {
                     e.SuppressKeyPress = true; e.Handled = true;
                     Keys code = e.KeyCode;
-                    if ((code == Keys.Back || code == Keys.Delete) && e.Modifiers == Keys.None) { set(""); t.Text = HotkeyText.Pretty(""); f.S.Save(); return; }
+                    if ((code == Keys.Back || code == Keys.Delete) && e.Modifiers == Keys.None) { set(""); t.Text = HotkeyText.Pretty(""); f.S.Save(); f.app.RefreshCheatSheet(); return; }
                     if (HotkeyText.IsModifier(code) || code == Keys.Tab) return;
                     bool fkey = code >= Keys.F1 && code <= Keys.F24;
                     if (e.Modifiers == Keys.None && !fkey) { t.Text = "Ctrl/Alt/Shift와 함께 눌러 주세요"; return; }
                     string s2 = HotkeyText.Format(e.Modifiers | code);
-                    set(s2); t.Text = HotkeyText.Pretty(s2); f.S.Save();
+                    set(s2); t.Text = HotkeyText.Pretty(s2); f.S.Save(); f.app.RefreshCheatSheet();
                 };
                 Controls.Add(t);
                 Reg(() => t.Text = HotkeyText.Pretty(get()));
                 y += RowH;
+            }
+
+            public void CheatSheetEditor()
+            {
+                var clb = new CheckedListBox
+                {
+                    Location = new Point(L, y + 2), Size = new Size(372, 212),
+                    CheckOnClick = false, IntegralHeight = false, BorderStyle = BorderStyle.FixedSingle,
+                    BackColor = Color.White
+                };
+                Controls.Add(clb);
+
+                var currentKeys = new List<CheatSheetItem>();
+                bool syncingList = false;
+
+                Action reload = () =>
+                {
+                    syncingList = true;
+                    try
+                    {
+                        string keepKey = (clb.SelectedIndex >= 0 && clb.SelectedIndex < currentKeys.Count)
+                            ? currentKeys[clb.SelectedIndex].Key : null;
+                        currentKeys = CheatSheetCatalog.GetOrdered(f.S);
+                        var hidden = CheatSheetCatalog.GetHidden(f.S);
+                        clb.BeginUpdate();
+                        clb.Items.Clear();
+                        int selIdx = -1;
+                        for (int i = 0; i < currentKeys.Count; i++)
+                        {
+                            var it = currentKeys[i];
+                            string txt = it.Label + "  (" + HotkeyText.Pretty(it.GetHotkey(f.S)) + ")";
+                            clb.Items.Add(txt, !hidden.Contains(it.Key));
+                            if (keepKey != null && it.Key == keepKey) selIdx = i;
+                        }
+                        if (selIdx >= 0) clb.SelectedIndex = selIdx;
+                        else if (clb.Items.Count > 0) clb.SelectedIndex = 0;
+                        clb.EndUpdate();
+                    }
+                    finally { syncingList = false; }
+                };
+
+                clb.ItemCheck += (s, e) =>
+                {
+                    if (syncingList || f.refreshing || e.Index < 0 || e.Index >= currentKeys.Count) return;
+                    var hidden = CheatSheetCatalog.GetHidden(f.S);
+                    string key = currentKeys[e.Index].Key;
+                    if (e.NewValue == CheckState.Unchecked) hidden.Add(key);
+                    else hidden.Remove(key);
+                    CheatSheetCatalog.SaveHidden(f.S, hidden);
+                    f.S.Save();
+                    f.app.RefreshCheatSheet();
+                };
+
+                Action<int> move = delta =>
+                {
+                    int idx = clb.SelectedIndex;
+                    int next = idx + delta;
+                    if (idx < 0 || next < 0 || next >= currentKeys.Count) return;
+                    var tmp = currentKeys[idx];
+                    currentKeys[idx] = currentKeys[next];
+                    currentKeys[next] = tmp;
+                    CheatSheetCatalog.SaveOrder(f.S, currentKeys);
+                    f.S.Save();
+                    reload();
+                    clb.SelectedIndex = next;
+                    f.app.RefreshCheatSheet();
+                };
+
+                int bx = L + 386, bw = 148, by = y + 2;
+                var bUp = MakeButton("▲ 위로", bx, by, bw); by += 36;
+                var bDown = MakeButton("▼ 아래로", bx, by, bw); by += 44;
+                var bAll = MakeButton("모두 선택", bx, by, bw); by += 36;
+                var bNone = MakeButton("모두 해제", bx, by, bw); by += 44;
+                var bReset = MakeButton("순서 · 선택 초기화", bx, by, bw);
+
+                bUp.Click += (s, e) => move(-1);
+                bDown.Click += (s, e) => move(1);
+                bAll.Click += (s, e) =>
+                {
+                    f.S.CheatSheetHidden = "";
+                    f.S.Save();
+                    reload();
+                    f.app.RefreshCheatSheet();
+                };
+                bNone.Click += (s, e) =>
+                {
+                    CheatSheetCatalog.SaveHidden(f.S, new HashSet<string>(CheatSheetCatalog.All.Select(x => x.Key)));
+                    f.S.Save();
+                    reload();
+                    f.app.RefreshCheatSheet();
+                };
+                bReset.Click += (s, e) =>
+                {
+                    var d = new Settings();
+                    f.S.CheatSheetOrder = d.CheatSheetOrder;
+                    f.S.CheatSheetHidden = d.CheatSheetHidden;
+                    f.S.Save();
+                    reload();
+                    f.app.RefreshCheatSheet();
+                };
+
+                Reg(reload);
+                y += 224;
             }
 
             public void Link(string label, string url)
